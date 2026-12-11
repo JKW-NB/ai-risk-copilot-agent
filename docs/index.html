@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 风控异动归因 Copilot Agent 在线演示 | 王金凯</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+:root{--bg:#F8F7F3;--card:#FFFFFF;--ink:#1A1D21;--muted:#5F6672;--line:#E5E2DA;--accent:#1F5E3B;--accent2:#2B5B84;--danger:#C93B3B;--warn:#D97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin:0 0 6px}
+h1{font-size:26px;margin:0}.sub{color:var(--muted);font-size:14px;margin:6px 0 0}
+.nav-links a{display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;margin-left:8px}
+.switcher{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.sw-btn{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
+.sw-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .k-lbl{font-size:12px;color:var(--muted)}.kpi .k-val{font-size:22px;font-weight:700;margin:4px 0}.kpi .k-sub{font-size:12px;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:16px}
+@media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}.chart{width:100%;height:340px}
+.trace-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#FCFBF8}
+.trace-head{font-weight:700;font-size:13px;color:var(--accent2);margin-bottom:4px}
+.trace-body{font-size:13px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}th{background:#F4F2EC;font-weight:600}
+.btn-dl{padding:8px 16px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+pre{background:#F4F2EC;padding:14px;border-radius:10px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;max-height:420px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <p class="eyebrow">ZERO-HALLUCINATION TOOL-USE AGENT · RISK COPILOT</p>
+      <h1>AI 风控大盘异动自动归因与应急策略推演 Agent</h1>
+      <p class="sub">确定性风控工具链（滚动 Z-Score + Oaxaca Mix/Rate 分解 + 多维下钻 + CSI + 应急仿真）+ 5 步可审计推理链</p>
+    </div>
+    <div class="nav-links">
+      <a href="https://jkw-nb.github.io/ai-product/" target="_blank">返回 AI 产品主页 ↗</a>
+      <a href="https://jkw-nb.github.io/fintech/" target="_blank">返回金融科技主页 ↗</a>
+      <a href="https://github.com/JKW-NB/ai-risk-copilot-agent" target="_blank">GitHub 源码 ↗</a>
+    </div>
+  </div>
+
+  <div class="switcher">
+    <button class="sw-btn active" onclick="loadScene('credit',this)">🏦 场景一：消费信贷大盘坏账排查 (Lending Club 33.6万笔)</button>
+    <button class="sw-btn" onclick="loadScene('fraud',this)">🚨 场景二：支付交易反欺诈突袭排查 (Sparkov 185.2万笔)</button>
+  </div>
+
+  <div class="kpis" id="kpi_bar"></div>
+
+  <div class="card">
+    <h2>🧭 Agent 自动化排查推理轨迹（Step 1–5 Audit Trace）</h2>
+    <div id="trace_box"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>月度风险趋势与滚动 Z-Score 自动异动捕获</h2>
+      <div id="ch_trend" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Oaxaca 结构效应 (Mix) vs 质量效应 (Rate) 数学拆解</h2>
+      <div id="ch_mr" class="chart"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚡ 应急收紧策略仿真（风险压降 vs 通过率/GMV 权衡）</h2>
+    <div style="overflow-x:auto"><table id="tbl_act"></table></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>🎯 多维根因切片贡献度下钻（Top 12）</h2>
+      <div style="overflow-x:auto"><table id="tbl_rc"></table></div>
+    </div>
+    <div class="card">
+      <h2>📡 核心风控特征 CSI 漂移监控</h2>
+      <div style="overflow-x:auto"><table id="tbl_csi"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h2 style="margin:0">📄 零幻觉自动化排查日报（Markdown）</h2>
+      <button class="btn-dl" onclick="downloadMd()">⬇️ 下载 Markdown 日报</button>
+    </div>
+    <pre id="md_box"></pre>
+  </div>
+</div>
+
+<script>
+const SCENES = {"credit": {"name": "消费信贷大盘坏账异动排查 (Lending Club)", "unit": "%", "base_range": "2012-01 ~ 2014-06", "curr_range": "2015-01 ~ 2015-12", "monthly": [{"ym": "2012-01", "rate": 17.17, "anom": false}, {"ym": "2012-02", "rate": 17.08, "anom": false}, {"ym": "2012-03", "rate": 15.38, "anom": false}, {"ym": "2012-04", "rate": 15.79, "anom": false}, {"ym": "2012-05", "rate": 17.36, "anom": false}, {"ym": "2012-06", "rate": 18.84, "anom": true}, {"ym": "2012-07", "rate": 18.68, "anom": false}, {"ym": "2012-08", "rate": 16.66, "anom": false}, {"ym": "2012-09", "rate": 15.79, "anom": false}, {"ym": "2012-10", "rate": 15.27, "anom": false}, {"ym": "2012-11", "rate": 16.35, "anom": false}, {"ym": "2012-12", "rate": 15.05, "anom": false}, {"ym": "2013-01", "rate": 15.63, "anom": false}, {"ym": "2013-02", "rate": 15.65, "anom": false}, {"ym": "2013-03", "rate": 15.4, "anom": false}, {"ym": "2013-04", "rate": 16.11, "anom": true}, {"ym": "2013-05", "rate": 17.23, "anom": true}, {"ym": "2013-06", "rate": 16.3, "anom": false}, {"ym": "2013-07", "rate": 15.59, "anom": false}, {"ym": "2013-08", "rate": 15.55, "anom": false}, {"ym": "2013-09", "rate": 16.05, "anom": false}, {"ym": "2013-10", "rate": 15.53, "anom": false}, {"ym": "2013-11", "rate": 15.18, "anom": false}, {"ym": "2013-12", "rate": 15.09, "anom": false}, {"ym": "2014-01", "rate": 17.67, "anom": true}, {"ym": "2014-02", "rate": 21.76, "anom": true}, {"ym": "2014-03", "rate": 22.24, "anom": false}, {"ym": "2014-04", "rate": 22.73, "anom": false}, {"ym": "2014-05", "rate": 22.82, "anom": false}, {"ym": "2014-06", "rate": 24.14, "anom": true}, {"ym": "2014-07", "rate": 23.99, "anom": false}, {"ym": "2014-08", "rate": 24.25, "anom": false}, {"ym": "2014-09", "rate": 24.71, "anom": false}, {"ym": "2014-10", "rate": 25.11, "anom": true}, {"ym": "2014-11", "rate": 24.66, "anom": false}, {"ym": "2014-12", "rate": 22.57, "anom": false}, {"ym": "2015-01", "rate": 25.2, "anom": false}, {"ym": "2015-02", "rate": 25.52, "anom": false}, {"ym": "2015-03", "rate": 26.8, "anom": false}, {"ym": "2015-04", "rate": 26.35, "anom": false}, {"ym": "2015-05", "rate": 26.44, "anom": false}, {"ym": "2015-06", "rate": 26.78, "anom": false}, {"ym": "2015-07", "rate": 25.27, "anom": false}, {"ym": "2015-08", "rate": 24.41, "anom": false}, {"ym": "2015-09", "rate": 25.02, "anom": false}, {"ym": "2015-10", "rate": 21.78, "anom": false}, {"ym": "2015-11", "rate": 21.95, "anom": false}, {"ym": "2015-12", "rate": 21.99, "anom": false}], "top_mr": {"dimension": "term_months", "base_rate": 17.52, "curr_rate": 24.9, "total_delta": 7.38, "mix_effect": 2.02, "rate_effect": 5.88, "interaction": -0.51, "dominant_driver": "同类客群质量恶化 (Rate Effect)"}, "root_causes": [{"维度": "verification_status", "切片值": "Source Verified", "基线占比_%": 26.94, "异动期占比_%": 42.24, "基线风险": 19.34, "异动期风险": 25.29, "风险变化": 5.95, "对大盘贡献": 5.47, "异动期笔数": 39820}, {"维度": "purpose", "切片值": "debt_consolidation", "基线占比_%": 59.07, "异动期占比_%": 62.16, "基线风险": 18.56, "异动期风险": 25.86, "风险变化": 7.3, "对大盘贡献": 5.11, "异动期笔数": 58594}, {"维度": "term_months", "切片值": "60期", "基线占比_%": 19.11, "异动期占比_%": 29.61, "基线风险": 33.09, "异动期风险": 35.01, "风险变化": 1.92, "对大盘贡献": 4.04, "异动期笔数": 27908}, {"维度": "home_ownership", "切片值": "RENT", "基线占比_%": 40.52, "异动期占比_%": 39.37, "基线风险": 19.5, "异动期风险": 30.31, "风险变化": 10.81, "对大盘贡献": 4.03, "异动期笔数": 37115}, {"维度": "term_months", "切片值": "36期", "基线占比_%": 80.89, "异动期占比_%": 70.39, "基线风险": 13.84, "异动期风险": 20.65, "风险变化": 6.81, "对大盘贡献": 3.34, "异动期笔数": 66356}, {"维度": "bm_grade", "切片值": "E", "基线占比_%": 6.32, "异动期占比_%": 10.33, "基线风险": 34.8, "异动期风险": 43.01, "风险变化": 8.21, "对大盘贡献": 2.25, "异动期笔数": 9742}, {"维度": "bm_grade", "切片值": "C", "基线占比_%": 26.15, "异动期占比_%": 28.84, "基线风险": 19.73, "异动期风险": 25.32, "风险变化": 5.59, "对大盘贡献": 2.14, "异动期笔数": 27189}, {"维度": "bm_grade", "切片值": "D", "基线占比_%": 15.41, "异动期占比_%": 17.15, "基线风险": 26.15, "异动期风险": 35.56, "风险变化": 9.41, "对大盘贡献": 2.07, "异动期笔数": 16168}, {"维度": "home_ownership", "切片值": "MORTGAGE", "基线占比_%": 50.98, "异动期占比_%": 49.75, "基线风险": 15.81, "异动期风险": 20.35, "风险变化": 4.54, "对大盘贡献": 2.06, "异动期笔数": 46899}, {"维度": "verification_status", "切片值": "Verified", "基线占比_%": 40.67, "异动期占比_%": 31.4, "基线风险": 19.64, "异动期风险": 29.9, "风险变化": 10.27, "对大盘贡献": 1.4, "异动期笔数": 29599}, {"维度": "home_ownership", "切片值": "OWN", "基线占比_%": 8.47, "异动期占比_%": 10.87, "基线风险": 18.26, "异动期风险": 26.14, "风险变化": 7.87, "对大盘贡献": 1.3, "异动期笔数": 10250}, {"维度": "purpose", "切片值": "credit_card", "基线占比_%": 23.38, "异动期占比_%": 20.03, "基线风险": 14.45, "异动期风险": 21.77, "风险变化": 7.31, "对大盘贡献": 0.98, "异动期笔数": 18883}], "csi": [{"特征": "revol_util", "基线均值": 57.037, "异动期均值": 51.163, "均值变化_%": -10.3, "CSI": 0.07, "状态": "🟢 稳定"}, {"特征": "dti", "基线均值": 16.971, "异动期均值": 18.722, "均值变化_%": 10.3, "CSI": 0.0531, "状态": "🟢 稳定"}, {"特征": "loan_amnt", "基线均值": 14009.891, "异动期均值": 14908.141, "均值变化_%": 6.4, "CSI": 0.0177, "状态": "🟢 稳定"}, {"特征": "credit_history_months", "基线均值": 187.939, "异动期均值": 194.894, "均值变化_%": 3.7, "CSI": 0.0119, "状态": "🟢 稳定"}, {"特征": "annual_inc", "基线均值": 72685.663, "异动期均值": 76944.554, "均值变化_%": 5.9, "CSI": 0.008, "状态": "🟢 稳定"}, {"特征": "loan_to_income", "基线均值": 0.215, "异动期均值": 0.218, "均值变化_%": 1.6, "CSI": 0.0032, "状态": "🟢 稳定"}], "actions": [{"应急处置方案": "方案1 (精准点刹): 拦截/拒贷 [term_months=60期]", "保留通过率_%": 70.39, "保留GMV占比_%": 59.52, "处置前风险(%)": 24.9, "处置后风险(%)": 20.65, "风险压降(%)": -4.25, "风险降幅_%": -17.1}, {"应急处置方案": "方案2 (交叉收紧): 仅拦截 [term_months=60期 且 bm_grade=E]", "保留通过率_%": 92.9, "保留GMV占比_%": 90.15, "处置前风险(%)": 24.9, "处置后风险(%)": 23.53, "风险压降(%)": -1.37, "风险降幅_%": -5.5}, {"应急处置方案": "方案3 (强力熔断): 同时拦截 [term_months=60期] 或 [bm_grade=E]", "保留通过率_%": 67.16, "保留GMV占比_%": 56.56, "处置前风险(%)": 24.9, "处置后风险(%)": 19.56, "风险压降(%)": -5.34, "风险降幅_%": -21.4}], "trace": [{"step": 1, "tool": "detect_anomalies", "thought": "首先扫描全周期月度风险趋势，用滚动 Z-Score 与环比波动识别异常抬升窗口。", "obs": "共扫描 48 个自然月，自动捕获 7 个异动月份：['2012-06', '2013-04', '2013-05', '2014-01', '2014-02', '2014-06']"}, {"step": 2, "tool": "decompose_mix_rate", "thought": "异动期 (2015-01~2015-12) 风险从基线 17.52% 升至 24.9% (Δ=+7.38%)。调用 Oaxaca 分解判断是客群结构变化 (Mix) 还是同类客群质量恶化 (Rate)。", "obs": "结构效应最显著维度为 [term_months]：Mix=+2.02%, Rate=+5.88% → 主导因素：同类客群质量恶化 (Rate Effect)"}, {"step": 3, "tool": "drill_down_root_causes", "thought": "遍历所有核心业务维度，按对大盘风险抬升的精确贡献度排序，定位 Top 罪魁祸首切片。", "obs": "锁定 Top 3 风险贡献切片：verification_status=Source Verified(贡献+5.47%)；purpose=debt_consolidation(贡献+5.11%)；term_months=60期(贡献+4.04%)"}, {"step": 4, "tool": "compute_feature_csi", "thought": "核查核心数值风控特征在异动期与基线期之间的分布漂移 (CSI)，排除或确认客群画像漂移。", "obs": "最大漂移特征为 [revol_util] (CSI=0.0700, 均值变化 -10.3%, 🟢 稳定)"}, {"step": 5, "tool": "simulate_emergency_actions", "thought": "针对定位出的高危根因切片，自动仿真点刹、交叉收紧与强力熔断 3 套应急策略，量化风险压降与通过率损耗。", "obs": "已仿真 3 套应急方案；例如 [方案1 (精准点刹): 拦截/拒贷 [term_months=60期]] 可将风险压降 -17.1%，同时保留 70.39% 通过率。"}], "report_md": "# 🤖 AI 风控大盘异动自动归因与应急处置日报 — 消费信贷大盘坏账异动排查 (Lending Club)\n\n> **基线窗口**：`2012-01 ~ 2014-06`（风险 `17.52 %`） | **异动窗口**：`2015-01 ~ 2015-12`（风险 `24.9 %`，**Δ = `+7.38 %`**）\n\n## 一、 核心根因诊断结论（执行摘要）\n1. **结构 vs 质量归因（Oaxaca 分解）**：按 `term_months` 拆解，结构变化（Mix Effect）贡献 `+2.02 %`，同类客群质量变化（Rate Effect）贡献 `+5.88 %`，主导驱动为 **同类客群质量恶化 (Rate Effect)**。\n2. **Top 3 罪魁祸首风险切片**：\n   - **verification_status = `Source Verified`**：占比 `26.94% → 42.24%`，风险 `19.34 → 25.29 %`，对大盘风险抬升净贡献 **`+5.47 %`**。\n   - **purpose = `debt_consolidation`**：占比 `59.07% → 62.16%`，风险 `18.56 → 25.86 %`，对大盘风险抬升净贡献 **`+5.11 %`**。\n   - **term_months = `60期`**：占比 `19.11% → 29.61%`，风险 `33.09 → 35.01 %`，对大盘风险抬升净贡献 **`+4.04 %`**。\n\n## 二、 多维根因下钻明细（Top 8）\n| 维度 | 切片值 | 基线占比_% | 异动期占比_% | 基线风险 | 异动期风险 | 风险变化 | 对大盘贡献 | 异动期笔数 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| verification_status | Source Verified | 26.94 | 42.24 | 19.34 | 25.29 | 5.95 | 5.47 | 39820 |\n| purpose | debt_consolidation | 59.07 | 62.16 | 18.56 | 25.86 | 7.3 | 5.11 | 58594 |\n| term_months | 60期 | 19.11 | 29.61 | 33.09 | 35.01 | 1.92 | 4.04 | 27908 |\n| home_ownership | RENT | 40.52 | 39.37 | 19.5 | 30.31 | 10.81 | 4.03 | 37115 |\n| term_months | 36期 | 80.89 | 70.39 | 13.84 | 20.65 | 6.81 | 3.34 | 66356 |\n| bm_grade | E | 6.32 | 10.33 | 34.8 | 43.01 | 8.21 | 2.25 | 9742 |\n| bm_grade | C | 26.15 | 28.84 | 19.73 | 25.32 | 5.59 | 2.14 | 27189 |\n| bm_grade | D | 15.41 | 17.15 | 26.15 | 35.56 | 9.41 | 2.07 | 16168 |\n\n## 三、 核心特征分布漂移诊断（CSI）\n| 特征 | 基线均值 | 异动期均值 | 均值变化_% | CSI | 状态 |\n| --- | --- | --- | --- | --- | --- |\n| revol_util | 57.037 | 51.163 | -10.3 | 0.07 | 🟢 稳定 |\n| dti | 16.971 | 18.722 | 10.3 | 0.0531 | 🟢 稳定 |\n| loan_amnt | 14009.891 | 14908.141 | 6.4 | 0.0177 | 🟢 稳定 |\n| credit_history_months | 187.939 | 194.894 | 3.7 | 0.0119 | 🟢 稳定 |\n| annual_inc | 72685.663 | 76944.554 | 5.9 | 0.008 | 🟢 稳定 |\n| loan_to_income | 0.215 | 0.218 | 1.6 | 0.0032 | 🟢 稳定 |\n\n## 四、 应急收紧策略仿真建议（风险压降 vs 通过率权衡）\n| 应急处置方案 | 保留通过率_% | 保留GMV占比_% | 处置前风险(%) | 处置后风险(%) | 风险压降(%) | 风险降幅_% |\n| --- | --- | --- | --- | --- | --- | --- |\n| 方案1 (精准点刹): 拦截/拒贷 [term_months=60期] | 70.39 | 59.52 | 24.9 | 20.65 | -4.25 | -17.1 |\n| 方案2 (交叉收紧): 仅拦截 [term_months=60期 且 bm_grade=E] | 92.9 | 90.15 | 24.9 | 23.53 | -1.37 | -5.5 |\n| 方案3 (强力熔断): 同时拦截 [term_months=60期] 或 [bm_grade=E] | 67.16 | 56.56 | 24.9 | 19.56 | -5.34 | -21.4 |\n\n## 五、 Agent 自动化排查推理轨迹（Audit Trace）\n- **Step 1 [`detect_anomalies`]**：首先扫描全周期月度风险趋势，用滚动 Z-Score 与环比波动识别异常抬升窗口。 → **发现**：共扫描 48 个自然月，自动捕获 7 个异动月份：['2012-06', '2013-04', '2013-05', '2014-01', '2014-02', '2014-06']\n- **Step 2 [`decompose_mix_rate`]**：异动期 (2015-01~2015-12) 风险从基线 17.52% 升至 24.9% (Δ=+7.38%)。调用 Oaxaca 分解判断是客群结构变化 (Mix) 还是同类客群质量恶化 (Rate)。 → **发现**：结构效应最显著维度为 [term_months]：Mix=+2.02%, Rate=+5.88% → 主导因素：同类客群质量恶化 (Rate Effect)\n- **Step 3 [`drill_down_root_causes`]**：遍历所有核心业务维度，按对大盘风险抬升的精确贡献度排序，定位 Top 罪魁祸首切片。 → **发现**：锁定 Top 3 风险贡献切片：verification_status=Source Verified(贡献+5.47%)；purpose=debt_consolidation(贡献+5.11%)；term_months=60期(贡献+4.04%)\n- **Step 4 [`compute_feature_csi`]**：核查核心数值风控特征在异动期与基线期之间的分布漂移 (CSI)，排除或确认客群画像漂移。 → **发现**：最大漂移特征为 [revol_util] (CSI=0.0700, 均值变化 -10.3%, 🟢 稳定)\n- **Step 5 [`simulate_emergency_actions`]**：针对定位出的高危根因切片，自动仿真点刹、交叉收紧与强力熔断 3 套应急策略，量化风险压降与通过率损耗。 → **发现**：已仿真 3 套应急方案；例如 [方案1 (精准点刹): 拦截/拒贷 [term_months=60期]] 可将风险压降 -17.1%，同时保留 70.39% 通过率。"}, "fraud": {"name": "支付交易反欺诈突袭异动排查 (Sparkov)", "unit": "bps", "base_range": "2020-01 ~ 2020-04", "curr_range": "2020-05 ~ 2020-05", "monthly": [{"ym": "2019-01", "rate": 96.34, "anom": false}, {"ym": "2019-02", "rate": 103.68, "anom": false}, {"ym": "2019-03", "rate": 69.64, "anom": false}, {"ym": "2019-04", "rate": 55.23, "anom": false}, {"ym": "2019-05", "rate": 56.25, "anom": false}, {"ym": "2019-06", "rate": 41.13, "anom": false}, {"ym": "2019-07", "rate": 38.22, "anom": false}, {"ym": "2019-08", "rate": 43.73, "anom": false}, {"ym": "2019-09", "rate": 59.16, "anom": true}, {"ym": "2019-10", "rate": 66.03, "anom": true}, {"ym": "2019-11", "rate": 55.1, "anom": false}, {"ym": "2019-12", "rate": 41.97, "anom": false}, {"ym": "2020-01", "rate": 65.71, "anom": true}, {"ym": "2020-02", "rate": 70.31, "anom": false}, {"ym": "2020-03", "rate": 60.95, "anom": false}, {"ym": "2020-04", "rate": 45.15, "anom": false}, {"ym": "2020-05", "rate": 70.89, "anom": true}, {"ym": "2020-06", "rate": 53.19, "anom": false}, {"ym": "2020-07", "rate": 37.39, "anom": false}, {"ym": "2020-08", "rate": 46.76, "anom": true}, {"ym": "2020-09", "rate": 48.9, "anom": false}, {"ym": "2020-10", "rate": 55.37, "anom": false}, {"ym": "2020-11", "rate": 40.48, "anom": false}, {"ym": "2020-12", "rate": 18.49, "anom": false}], "top_mr": {"dimension": "amt_bucket", "base_rate": 59.44, "curr_rate": 70.89, "total_delta": 11.45, "mix_effect": 4.28, "rate_effect": 6.7, "interaction": 0.47, "dominant_driver": "同类客群质量恶化 (Rate Effect)"}, "root_causes": [{"维度": "night_flag", "切片值": "深夜(22-03点)", "基线占比_%": 23.56, "异动期占比_%": 23.79, "基线风险": 214.76, "异动期风险": 255.57, "风险变化": 40.81, "对大盘贡献": 10.2, "异动期笔数": 17686}, {"维度": "amt_bucket", "切片值": "$700-$1200(高危带)", "基线占比_%": 0.54, "异动期占比_%": 0.65, "基线风险": 4832.94, "异动期风险": 5291.67, "风险变化": 458.72, "对大盘贡献": 8.22, "异动期笔数": 480}, {"维度": "location", "切片值": "PA", "基线占比_%": 6.25, "异动期占比_%": 6.03, "基线风险": 40.02, "异动期风险": 135.98, "风险变化": 95.96, "对大盘贡献": 5.7, "异动期笔数": 4486}, {"维度": "location", "切片值": "TX", "基线占比_%": 7.34, "异动期占比_%": 7.25, "基线风险": 36.96, "异动期风险": 90.89, "风险变化": 53.94, "对大盘贡献": 3.88, "异动期笔数": 5391}, {"维度": "amt_bucket", "切片值": "<$100", "基线占比_%": 81.65, "异动期占比_%": 82.11, "基线风险": 14.56, "异动期风险": 18.67, "风险变化": 4.11, "对大盘贡献": 3.45, "异动期笔数": 61046}, {"维度": "category", "切片值": "misc_net", "基线占比_%": 4.84, "异动期占比_%": 5.01, "基线风险": 147.48, "异动期风险": 209.4, "风险变化": 61.92, "对大盘贡献": 3.36, "异动期笔数": 3725}, {"维度": "location", "切片值": "TN", "基线占比_%": 1.37, "异动期占比_%": 1.42, "基线风险": 27.33, "异动期风险": 254.96, "风险变化": 227.63, "对大盘贡献": 3.26, "异动期笔数": 1059}, {"维度": "location", "切片值": "NY", "基线占比_%": 6.42, "异动期占比_%": 6.55, "基线风险": 30.56, "异动期风险": 71.93, "风险变化": 41.37, "对大盘贡献": 2.75, "异动期笔数": 4866}, {"维度": "category", "切片值": "gas_transport", "基线占比_%": 10.1, "异动期占比_%": 10.23, "基线风险": 42.55, "异动期风险": 68.38, "风险变化": 25.82, "对大盘贡献": 2.7, "异动期笔数": 7605}, {"维度": "category", "切片值": "shopping_pos", "基线占比_%": 8.96, "异动期占比_%": 9.03, "基线风险": 72.61, "异动期风险": 99.82, "风险变化": 27.21, "对大盘贡献": 2.51, "异动期笔数": 6712}, {"维度": "location", "切片值": "WI", "基线占比_%": 2.3, "异动期占比_%": 2.21, "基线风险": 32.66, "异动期风险": 145.9, "风险变化": 113.23, "对大盘贡献": 2.48, "异动期笔数": 1645}, {"维度": "category", "切片值": "shopping_net", "基线占比_%": 7.54, "异动期占比_%": 7.52, "基线风险": 175.45, "异动期风险": 207.59, "风险变化": 32.14, "对大盘贡献": 2.38, "异动期笔数": 5588}], "csi": [{"特征": "acct_cnt_24h", "基线均值": 3.065, "异动期均值": 3.59, "均值变化_%": 17.2, "CSI": 0.0415, "状态": "🟢 稳定"}, {"特征": "acct_cnt_1h", "基线均值": 0.149, "异动期均值": 0.177, "均值变化_%": 18.3, "CSI": 0.004, "状态": "🟢 稳定"}, {"特征": "amt_ratio_to_hist_avg", "基线均值": 1.019, "异动期均值": 1.037, "均值变化_%": 1.8, "CSI": 0.0004, "状态": "🟢 稳定"}, {"特征": "amount", "基线均值": 70.438, "异动期均值": 70.538, "均值变化_%": 0.1, "CSI": 0.0003, "状态": "🟢 稳定"}, {"特征": "amt_ratio_to_7d_avg", "基线均值": 1.211, "异动期均值": 1.209, "均值变化_%": -0.2, "CSI": 0.0003, "状态": "🟢 稳定"}, {"特征": "merch_train_fraud_rate", "基线均值": 0.006, "异动期均值": 0.006, "均值变化_%": -0.3, "CSI": 0.0002, "状态": "🟢 稳定"}], "actions": [{"应急处置方案": "方案1 (精准点刹): 拦截/拒贷 [night_flag=深夜(22-03点)]", "保留通过率_%": 76.21, "保留GMV占比_%": 72.71, "处置前风险(bps)": 70.89, "处置后风险(bps)": 13.24, "风险压降(bps)": -57.65, "风险降幅_%": -81.3}, {"应急处置方案": "方案2 (交叉收紧): 仅拦截 [night_flag=深夜(22-03点) 且 amt_bucket=$700-$1200(高危带)]", "保留通过率_%": 99.63, "保留GMV占比_%": 95.3, "处置前风险(bps)": 70.89, "处置后风险(bps)": 41.58, "风险压降(bps)": -29.31, "风险降幅_%": -41.3}, {"应急处置方案": "方案3 (强力熔断): 同时拦截 [night_flag=深夜(22-03点)] 或 [amt_bucket=$700-$1200(高危带)]", "保留通过率_%": 75.93, "保留GMV占比_%": 69.14, "处置前风险(bps)": 70.89, "处置后风险(bps)": 7.09, "风险压降(bps)": -63.8, "风险降幅_%": -90.0}], "trace": [{"step": 1, "tool": "detect_anomalies", "thought": "首先扫描全周期月度风险趋势，用滚动 Z-Score 与环比波动识别异常抬升窗口。", "obs": "共扫描 24 个自然月，自动捕获 5 个异动月份：['2019-09', '2019-10', '2020-01', '2020-05', '2020-08']"}, {"step": 2, "tool": "decompose_mix_rate", "thought": "异动期 (2020-05~2020-05) 风险从基线 59.44bps 升至 70.89bps (Δ=+11.45bps)。调用 Oaxaca 分解判断是客群结构变化 (Mix) 还是同类客群质量恶化 (Rate)。", "obs": "结构效应最显著维度为 [amt_bucket]：Mix=+4.28bps, Rate=+6.70bps → 主导因素：同类客群质量恶化 (Rate Effect)"}, {"step": 3, "tool": "drill_down_root_causes", "thought": "遍历所有核心业务维度，按对大盘风险抬升的精确贡献度排序，定位 Top 罪魁祸首切片。", "obs": "锁定 Top 3 风险贡献切片：night_flag=深夜(22-03点)(贡献+10.20bps)；amt_bucket=$700-$1200(高危带)(贡献+8.22bps)；location=PA(贡献+5.70bps)"}, {"step": 4, "tool": "compute_feature_csi", "thought": "核查核心数值风控特征在异动期与基线期之间的分布漂移 (CSI)，排除或确认客群画像漂移。", "obs": "最大漂移特征为 [acct_cnt_24h] (CSI=0.0415, 均值变化 +17.2%, 🟢 稳定)"}, {"step": 5, "tool": "simulate_emergency_actions", "thought": "针对定位出的高危根因切片，自动仿真点刹、交叉收紧与强力熔断 3 套应急策略，量化风险压降与通过率损耗。", "obs": "已仿真 3 套应急方案；例如 [方案1 (精准点刹): 拦截/拒贷 [night_flag=深夜(22-03点)]] 可将风险压降 -81.3%，同时保留 76.21% 通过率。"}], "report_md": "# 🤖 AI 风控大盘异动自动归因与应急处置日报 — 支付交易反欺诈突袭异动排查 (Sparkov)\n\n> **基线窗口**：`2020-01 ~ 2020-04`（风险 `59.44 bps`） | **异动窗口**：`2020-05 ~ 2020-05`（风险 `70.89 bps`，**Δ = `+11.45 bps`**）\n\n## 一、 核心根因诊断结论（执行摘要）\n1. **结构 vs 质量归因（Oaxaca 分解）**：按 `amt_bucket` 拆解，结构变化（Mix Effect）贡献 `+4.28 bps`，同类客群质量变化（Rate Effect）贡献 `+6.70 bps`，主导驱动为 **同类客群质量恶化 (Rate Effect)**。\n2. **Top 3 罪魁祸首风险切片**：\n   - **night_flag = `深夜(22-03点)`**：占比 `23.56% → 23.79%`，风险 `214.76 → 255.57 bps`，对大盘风险抬升净贡献 **`+10.20 bps`**。\n   - **amt_bucket = `$700-$1200(高危带)`**：占比 `0.54% → 0.65%`，风险 `4832.94 → 5291.67 bps`，对大盘风险抬升净贡献 **`+8.22 bps`**。\n   - **location = `PA`**：占比 `6.25% → 6.03%`，风险 `40.02 → 135.98 bps`，对大盘风险抬升净贡献 **`+5.70 bps`**。\n\n## 二、 多维根因下钻明细（Top 8）\n| 维度 | 切片值 | 基线占比_% | 异动期占比_% | 基线风险 | 异动期风险 | 风险变化 | 对大盘贡献 | 异动期笔数 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| night_flag | 深夜(22-03点) | 23.56 | 23.79 | 214.76 | 255.57 | 40.81 | 10.2 | 17686 |\n| amt_bucket | $700-$1200(高危带) | 0.54 | 0.65 | 4832.94 | 5291.67 | 458.72 | 8.22 | 480 |\n| location | PA | 6.25 | 6.03 | 40.02 | 135.98 | 95.96 | 5.7 | 4486 |\n| location | TX | 7.34 | 7.25 | 36.96 | 90.89 | 53.94 | 3.88 | 5391 |\n| amt_bucket | <$100 | 81.65 | 82.11 | 14.56 | 18.67 | 4.11 | 3.45 | 61046 |\n| category | misc_net | 4.84 | 5.01 | 147.48 | 209.4 | 61.92 | 3.36 | 3725 |\n| location | TN | 1.37 | 1.42 | 27.33 | 254.96 | 227.63 | 3.26 | 1059 |\n| location | NY | 6.42 | 6.55 | 30.56 | 71.93 | 41.37 | 2.75 | 4866 |\n\n## 三、 核心特征分布漂移诊断（CSI）\n| 特征 | 基线均值 | 异动期均值 | 均值变化_% | CSI | 状态 |\n| --- | --- | --- | --- | --- | --- |\n| acct_cnt_24h | 3.065 | 3.59 | 17.2 | 0.0415 | 🟢 稳定 |\n| acct_cnt_1h | 0.149 | 0.177 | 18.3 | 0.004 | 🟢 稳定 |\n| amt_ratio_to_hist_avg | 1.019 | 1.037 | 1.8 | 0.0004 | 🟢 稳定 |\n| amount | 70.438 | 70.538 | 0.1 | 0.0003 | 🟢 稳定 |\n| amt_ratio_to_7d_avg | 1.211 | 1.209 | -0.2 | 0.0003 | 🟢 稳定 |\n| merch_train_fraud_rate | 0.006 | 0.006 | -0.3 | 0.0002 | 🟢 稳定 |\n\n## 四、 应急收紧策略仿真建议（风险压降 vs 通过率权衡）\n| 应急处置方案 | 保留通过率_% | 保留GMV占比_% | 处置前风险(bps) | 处置后风险(bps) | 风险压降(bps) | 风险降幅_% |\n| --- | --- | --- | --- | --- | --- | --- |\n| 方案1 (精准点刹): 拦截/拒贷 [night_flag=深夜(22-03点)] | 76.21 | 72.71 | 70.89 | 13.24 | -57.65 | -81.3 |\n| 方案2 (交叉收紧): 仅拦截 [night_flag=深夜(22-03点) 且 amt_bucket=$700-$1200(高危带)] | 99.63 | 95.3 | 70.89 | 41.58 | -29.31 | -41.3 |\n| 方案3 (强力熔断): 同时拦截 [night_flag=深夜(22-03点)] 或 [amt_bucket=$700-$1200(高危带)] | 75.93 | 69.14 | 70.89 | 7.09 | -63.8 | -90.0 |\n\n## 五、 Agent 自动化排查推理轨迹（Audit Trace）\n- **Step 1 [`detect_anomalies`]**：首先扫描全周期月度风险趋势，用滚动 Z-Score 与环比波动识别异常抬升窗口。 → **发现**：共扫描 24 个自然月，自动捕获 5 个异动月份：['2019-09', '2019-10', '2020-01', '2020-05', '2020-08']\n- **Step 2 [`decompose_mix_rate`]**：异动期 (2020-05~2020-05) 风险从基线 59.44bps 升至 70.89bps (Δ=+11.45bps)。调用 Oaxaca 分解判断是客群结构变化 (Mix) 还是同类客群质量恶化 (Rate)。 → **发现**：结构效应最显著维度为 [amt_bucket]：Mix=+4.28bps, Rate=+6.70bps → 主导因素：同类客群质量恶化 (Rate Effect)\n- **Step 3 [`drill_down_root_causes`]**：遍历所有核心业务维度，按对大盘风险抬升的精确贡献度排序，定位 Top 罪魁祸首切片。 → **发现**：锁定 Top 3 风险贡献切片：night_flag=深夜(22-03点)(贡献+10.20bps)；amt_bucket=$700-$1200(高危带)(贡献+8.22bps)；location=PA(贡献+5.70bps)\n- **Step 4 [`compute_feature_csi`]**：核查核心数值风控特征在异动期与基线期之间的分布漂移 (CSI)，排除或确认客群画像漂移。 → **发现**：最大漂移特征为 [acct_cnt_24h] (CSI=0.0415, 均值变化 +17.2%, 🟢 稳定)\n- **Step 5 [`simulate_emergency_actions`]**：针对定位出的高危根因切片，自动仿真点刹、交叉收紧与强力熔断 3 套应急策略，量化风险压降与通过率损耗。 → **发现**：已仿真 3 套应急方案；例如 [方案1 (精准点刹): 拦截/拒贷 [night_flag=深夜(22-03点)]] 可将风险压降 -81.3%，同时保留 76.21% 通过率。"}};
+let curKey = 'credit';
+const chTrend = echarts.init(document.getElementById('ch_trend'));
+const chMr = echarts.init(document.getElementById('ch_mr'));
+
+function fillTable(elId, rows){
+  if(!rows.length) return;
+  const cols = Object.keys(rows[0]);
+  let h = '<thead><tr>' + cols.map(c=>`<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach(r=>{ h += '<tr>' + cols.map(c=>`<td>${r[c]}</td>`).join('') + '</tr>'; });
+  document.getElementById(elId).innerHTML = h + '</tbody>';
+}
+
+function loadScene(key, btn){
+  curKey = key;
+  document.querySelectorAll('.sw-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const d = SCENES[key];
+  const mr = d.top_mr;
+  const top1 = d.root_causes[0];
+
+  document.getElementById('kpi_bar').innerHTML = `
+    <div class="kpi"><div class="k-lbl">基线期风险 (${d.base_range})</div><div class="k-val">${mr.base_rate} ${d.unit}</div><div class="k-sub">历史基准水位</div></div>
+    <div class="kpi"><div class="k-lbl">异动期风险 (${d.curr_range})</div><div class="k-val" style="color:var(--danger)">${mr.curr_rate} ${d.unit}</div><div class="k-sub">Δ = ${(mr.total_delta>=0?'+':'')+mr.total_delta} ${d.unit}</div></div>
+    <div class="kpi"><div class="k-lbl">Oaxaca 主导因素 (${mr.dimension})</div><div class="k-val" style="font-size:18px">${mr.dominant_driver}</div><div class="k-sub">Mix ${mr.mix_effect>=0?'+':''}${mr.mix_effect} / Rate ${mr.rate_effect>=0?'+':''}${mr.rate_effect}</div></div>
+    <div class="kpi"><div class="k-lbl">Top 1 根因切片</div><div class="k-val" style="font-size:18px;color:var(--danger)">${top1['维度']}=${top1['切片值']}</div><div class="k-sub">对大盘贡献 ${top1['对大盘贡献']>=0?'+':''}${top1['对大盘贡献']} ${d.unit}</div></div>
+  `;
+
+  document.getElementById('trace_box').innerHTML = d.trace.map(t=>`
+    <div class="trace-item">
+      <div class="trace-head">Step ${t.step} · 调用工具 <code>${t.tool}</code></div>
+      <div class="trace-body"><strong>思考：</strong>${t.thought}<br><strong>观测结果：</strong>${t.obs}</div>
+    </div>
+  `).join('');
+
+  const anomPts = d.monthly.map((m,i)=> m.anom ? [i, m.rate] : null).filter(Boolean);
+  chTrend.setOption({
+    tooltip:{trigger:'axis'},
+    grid:{left:50,right:20,top:30,bottom:40},
+    xAxis:{type:'category',data:d.monthly.map(m=>m.ym)},
+    yAxis:{type:'value',name:d.unit},
+    series:[
+      {name:'月度风险',type:'line',data:d.monthly.map(m=>m.rate),lineStyle:{width:2.5,color:'#2B5B84'},itemStyle:{color:'#2B5B84'}},
+      {name:'自动捕获异动月',type:'scatter',data:anomPts,symbol:'diamond',symbolSize:12,itemStyle:{color:'#C93B3B'}}
+    ]
+  });
+
+  chMr.setOption({
+    tooltip:{trigger:'axis'},
+    grid:{left:50,right:20,top:30,bottom:35},
+    xAxis:{type:'category',data:['结构效应(Mix)','质量效应(Rate)','交叉项','总变化(Δ)']},
+    yAxis:{type:'value',name:d.unit},
+    series:[{type:'bar',barWidth:44,data:[
+      {value:mr.mix_effect,itemStyle:{color:'#D97706'}},
+      {value:mr.rate_effect,itemStyle:{color:'#C93B3B'}},
+      {value:mr.interaction,itemStyle:{color:'#9CA3AF'}},
+      {value:mr.total_delta,itemStyle:{color:'#1F5E3B'}}
+    ],label:{show:true,position:'top'}}]
+  });
+
+  fillTable('tbl_act', d.actions);
+  fillTable('tbl_rc', d.root_causes);
+  fillTable('tbl_csi', d.csi);
+  document.getElementById('md_box').textContent = d.report_md;
+}
+
+function downloadMd(){
+  const d = SCENES[curKey];
+  const blob = new Blob([d.report_md], {type:'text/markdown;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = curKey + '_anomaly_daily_report.md';
+  a.click();
+}
+
+window.addEventListener('resize', ()=>{chTrend.resize();chMr.resize();});
+loadScene('credit', document.querySelector('.sw-btn'));
+</script>
+</body>
+</html>
